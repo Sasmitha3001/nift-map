@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>NIFT Shillong Campus Navigator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #e0e0e0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: linear-gradient(135deg, rgba(44, 24, 16, 0.98) 0%, rgba(26, 26, 26, 0.98) 100%);
+            backdrop-filter: blur(15px);
+            border-bottom: 2px solid #d4a574;
+            padding: 12px 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #d4a574 0%, #8b6f47 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #1a1a1a;
+            font-size: 20px;
+        }
+
+        .logo-text h1 {
+            font-size: 16px;
+            color: #d4a574;
+            font-weight: 600;
+        }
+
+        .logo-text p {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 40px;
+            background: rgba(42, 42, 42, 0.9);
+            border: 1px solid #3a3a3a;
+            border-radius: 25px;
+            color: #e0e0e0;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #d4a574;
+            background: rgba(51, 51, 51, 0.95);
+            box-shadow: 0 0 15px rgba(212, 165, 116, 0.3);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 16px;
+        }
+
+        .search-results {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: rgba(42, 42, 42, 0.98);
+            border: 1px solid #d4a574;
+            border-radius: 12px;
+            max-height: 50vh;
+            overflow-y: auto;
+            display: none;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.9);
+            z-index: 100;
+        }
+
+        .search-results.active {
+            display: block;
+        }
+
+        .search-item {
+            padding: 14px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+            transition: all 0.2s ease;
+        }
+
+        .search-item:active {
+            background: rgba(212, 165, 116, 0.2);
+        }
+
+        .search-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-item-name {
+            color: #d4a574;
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .search-item-category {
+            color: #999;
+            font-size: 12px;
+        }
+
+        /* Map Container */
+        .map-container {
+            position: fixed;
+            top: 130px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .map-wrapper {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .map-wrapper:active {
+            cursor: grabbing;
+        }
+
+        .map-image {
+            position: absolute;
+            transform-origin: 0 0;
+            max-width: none;
+            display: block;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        /* Zoom Controls */
+        .zoom-controls {
+            position: fixed;
+            right: 16px;
+            bottom: 100px;
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .zoom-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(42, 42, 42, 0.95);
+            border: 2px solid #d4a574;
+            border-radius: 50%;
+            color: #d4a574;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            touch-action: manipulation;
+        }
+
+        .zoom-btn:active {
+            background: #d4a574;
+            color: #1a1a1a;
+            transform: scale(0.95);
+        }
+
+        /* Info Panel */
+        .info-panel {
+            position: fixed;
+            bottom: -400px;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, rgba(44, 24, 16, 0.98) 0%, rgba(26, 26, 26, 0.98) 100%);
+            backdrop-filter: blur(15px);
+            border-top: 2px solid #d4a574;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            z-index: 950;
+            transition: bottom 0.4s ease;
+            box-shadow: 0 -8px 30px rgba(0,0,0,0.9);
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .info-panel.active {
+            bottom: 0;
+        }
+
+        .info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .info-close {
+            width: 35px;
+            height: 35px;
+            background: rgba(212, 165, 116, 0.2);
+            border: 1px solid #d4a574;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #d4a574;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .info-close:active {
+            background: #d4a574;
+            color: #1a1a1a;
+            transform: rotate(90deg);
+        }
+
+        .info-title {
+            color: #d4a574;
+            font-size: 20px;
+            font-weight: 600;
+            flex: 1;
+            padding-right: 10px;
+        }
+
+        .info-details {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #ccc;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .info-icon {
+            color: #d4a574;
+            font-size: 18px;
+            min-width: 25px;
+            margin-top: 2px;
+        }
+
+        .view-360-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #d4a574 0%, #8b6f47 100%);
+            border: none;
+            border-radius: 12px;
+            color: #1a1a1a;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(212, 165, 116, 0.3);
+            touch-action: manipulation;
+        }
+
+        .view-360-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 10px rgba(212, 165, 116, 0.4);
+        }
+
+        /* 360 View */
+        .view-360 {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #000;
+            z-index: 2000;
+            display: none;
+        }
+
+        .view-360.active {
+            display: block;
+        }
+
+        .view-360-container {
+            width: 100%;
+            height: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .view-360-image {
+            height: 100%;
+            width: auto;
+            min-width: 200%;
+            object-fit: cover;
+            user-select: none;
+        }
+
+        .exit-360-btn {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 40px;
+            background: linear-gradient(135deg, #d4a574 0%, #8b6f47 100%);
+            border: none;
+            border-radius: 25px;
+            color: #1a1a1a;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.7);
+            z-index: 2001;
+            touch-action: manipulation;
+        }
+
+        .exit-360-btn:active {
+            transform: translateX(-50%) scale(0.98);
+        }
+
+        /* Location Pin Hidden */
+        .location-pin {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">N</div>
+            <div class="logo-text">
+                <h1>NIFT Shillong</h1>
+                <p>Campus Navigator</p>
+            </div>
+        </div>
+        <div class="search-container">
+            <div class="search-icon">🔍</div>
+            <input type="text" class="search-box" id="searchBox" placeholder="Search campus locations...">
+            <div class="search-results" id="searchResults"></div>
+        </div>
+    </div>
+
+    <div class="zoom-controls">
+        <button class="zoom-btn" id="zoomIn">+</button>
+        <button class="zoom-btn" id="zoomOut">−</button>
+        <button class="zoom-btn" id="resetZoom" style="font-size: 20px;">⟲</button>
+    </div>
+
+    <div class="map-container">
+        <div class="map-wrapper" id="mapWrapper">
+            <img src="" class="map-image" id="mapImage" alt="NIFT Shillong Campus Map">
+        </div>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+        <div class="info-header">
+            <h2 class="info-title" id="infoTitle">Location Name</h2>
+            <div class="info-close" id="closeInfo">×</div>
+        </div>
+        <div class="info-details">
+            <div class="info-row">
+                <span class="info-icon">📍</span>
+                <span id="infoCategory">Category</span>
+            </div>
+            <div class="info-row">
+                <span class="info-icon">📏</span>
+                <span id="infoDistance">Distance from Main Gate</span>
+            </div>
+            <div class="info-row">
+                <span class="info-icon">⏱️</span>
+                <span id="infoTime">Walking Time</span>
+            </div>
+            <div class="info-row">
+                <span class="info-icon">ℹ️</span>
+                <span id="infoDescription">Description</span>
+            </div>
+        </div>
+        <button class="view-360-btn" id="view360Btn" style="display: none;">
+            <span>🔄</span>
+            <span>View 360° Tour</span>
+        </button>
+    </div>
+
+    <div class="view-360" id="view360">
+        <div class="view-360-container" id="view360Container">
+            <img src="" class="view-360-image" id="view360Image" alt="360 View">
+        </div>
+        <button class="exit-360-btn" id="exit360Btn">Exit 360° View</button>
+    </div>
+
+    <script>
+        const mapPath = "C:\\Users\\rushi\\Desktop\\NIFT\\sem 3\\semotics\\trail\\real map.png";
+        const pmPath = "C:\\Users\\rushi\\Desktop\\NIFT\\sem 3\\semotics\\trail\\pm.jpeg";
+        const rcPath = "C:\\Users\\rushi\\Desktop\\NIFT\\sem 3\\semotics\\trail\\rc.jpeg";
+        const vcPath = "C:\\Users\\rushi\\Desktop\\NIFT\\sem 3\\semotics\\trail\\vc.jpeg";
+
+        const locations = [
+            { name: "Guest House", category: "Accommodation", x: 42, y: 12, distance: 280, description: "Faculty and visitor accommodation" },
+            { name: "Faculty Quarters", category: "Accommodation", x: 38, y: 22, distance: 240, description: "Residential quarters for teaching staff" },
+            { name: "Gym", category: "Facility", x: 40, y: 35, distance: 200, description: "Fitness and wellness center" },
+            { name: "Girls Hostel", category: "Hostel", x: 37, y: 40, distance: 180, description: "Female student residential facility" },
+            { name: "Boys Hostel", category: "Hostel", x: 42, y: 48, distance: 150, description: "Male student residential facility" },
+            { name: "Wood Lab", category: "Workshop", x: 30, y: 58, distance: 120, description: "Woodworking and furniture design workshop" },
+            { name: "Textile Lab", category: "Lab", x: 38, y: 60, distance: 110, description: "Textile printing and dyeing facilities" },
+            { name: "VM Lab", category: "Lab", x: 32, y: 64, distance: 100, description: "Visual merchandising laboratory" },
+            { name: "Canteen", category: "Facility", x: 40, y: 65, distance: 95, description: "Student dining and cafeteria" },
+            { name: "Resource Centre", category: "Academic", x: 48, y: 62, distance: 90, description: "Library and learning resources", view360: rcPath },
+            { name: "Pattern Making Lab", category: "Lab", x: 25, y: 70, distance: 85, description: "Garment pattern development and draping", view360: pmPath },
+            { name: "VC Room", category: "Administrative", x: 20, y: 76, distance: 75, description: "Video conferencing and meetings", view360: vcPath },
+            { name: "Academic Block", category: "Academic", x: 38, y: 78, distance: 60, description: "Main teaching and lecture halls" },
+            { name: "FP Classroom", category: "Academic", x: 22, y: 81, distance: 55, description: "Foundation program classroom" },
+            { name: "Amphitheatre", category: "Facility", x: 42, y: 80, distance: 50, description: "Outdoor performance and assembly space" },
+            { name: "Designer Shop", category: "Facility", x: 28, y: 84, distance: 40, description: "Student design showcase and retail" },
+            { name: "Administrative Block", category: "Administrative", x: 35, y: 88, distance: 25, description: "Main office and administration" },
+            { name: "Main Gate", category: "Entrance", x: 30, y: 95, distance: 0, description: "Primary campus entrance" }
+        ];
+
+        let scale = 1;
+        let minScale = 1;
+        let maxScale = 5;
+        let translateX = 0;
+        let translateY = 0;
+        let isDragging = false;
+        let startX, startY;
+
+        const mapWrapper = document.getElementById('mapWrapper');
+        const mapImage = document.getElementById('mapImage');
+        const searchBox = document.getElementById('searchBox');
+        const searchResults = document.getElementById('searchResults');
+        const infoPanel = document.getElementById('infoPanel');
+        const view360 = document.getElementById('view360');
+
+        window.onload = function() {
+            mapImage.src = mapPath;
+            mapImage.onload = function() {
+                initializeMap();
+            };
+        };
+
+        function initializeMap() {
+            const wrapperW = mapWrapper.clientWidth;
+            const wrapperH = mapWrapper.clientHeight;
+            const imgW = mapImage.naturalWidth;
+            const imgH = mapImage.naturalHeight;
+
+            // Set scale to cover the screen
+            const scaleX = wrapperW / imgW;
+            const scaleY = wrapperH / imgH;
+            minScale = Math.max(scaleX, scaleY);
+            scale = minScale;
+
+            // NEW: Set initial translation to center the map exactly in middle
+            translateX = (wrapperW - imgW * scale) / 2;
+            translateY = (wrapperH - imgH * scale) / 2;
+
+            centerAndConstrain();
+        }
+
+        function centerAndConstrain() {
+            const wrapperW = mapWrapper.clientWidth;
+            const wrapperH = mapWrapper.clientHeight;
+            const imgW = mapImage.naturalWidth * scale;
+            const imgH = mapImage.naturalHeight * scale;
+
+            if (imgW <= wrapperW) {
+                translateX = (wrapperW - imgW) / 2;
+            } else {
+                translateX = Math.min(0, Math.max(translateX, wrapperW - imgW));
+            }
+
+            if (imgH <= wrapperH) {
+                translateY = (wrapperH - imgH) / 2;
+            } else {
+                translateY = Math.min(0, Math.max(translateY, wrapperH - imgH));
+            }
+
+            updateTransform();
+        }
+
+        function updateTransform() {
+            mapImage.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+        }
+
+        mapWrapper.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            centerAndConstrain();
+        });
+
+        window.addEventListener('mouseup', () => isDragging = false);
+
+        mapWrapper.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const oldScale = scale;
+            const delta = -Math.sign(e.deltaY);
+            scale = Math.min(Math.max(scale * (1 + delta * 0.1), minScale), maxScale);
+
+            const rect = mapWrapper.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            translateX = mouseX - (mouseX - translateX) * (scale / oldScale);
+            translateY = mouseY - (mouseY - translateY) * (scale / oldScale);
+
+            centerAndConstrain();
+        }, { passive: false });
+
+        searchBox.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            if (query.length === 0) {
+                searchResults.classList.remove('active');
+                return;
+            }
+            const filtered = locations.filter(loc => 
+                loc.name.toLowerCase().includes(query) || 
+                loc.category.toLowerCase().includes(query)
+            );
+            if (filtered.length > 0) {
+                searchResults.innerHTML = filtered.map(loc => `
+                    <div class="search-item" data-location="${loc.name}">
+                        <div class="search-item-name">${loc.name}</div>
+                        <div class="search-item-category">${loc.category}</div>
+                    </div>
+                `).join('');
+                searchResults.classList.add('active');
+                document.querySelectorAll('.search-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const loc = locations.find(l => l.name === item.dataset.location);
+                        showLocationInfo(loc);
+                        searchResults.classList.remove('active');
+                        searchBox.value = '';
+                    });
+                });
+            }
+        });
+
+        function showLocationInfo(loc) {
+            document.getElementById('infoTitle').textContent = loc.name;
+            document.getElementById('infoCategory').textContent = loc.category;
+            document.getElementById('infoDistance').textContent = `${loc.distance}m from Main Gate`;
+            document.getElementById('infoTime').textContent = `~${Math.ceil(loc.distance / 80)} min walk`;
+            document.getElementById('infoDescription').textContent = loc.description;
+            const btn = document.getElementById('view360Btn');
+            if (loc.view360) {
+                btn.style.display = 'flex';
+                btn.onclick = () => { document.getElementById('view360Image').src = loc.view360; view360.classList.add('active'); };
+            } else {
+                btn.style.display = 'none';
+            }
+            infoPanel.classList.add('active');
+        }
+
+        document.getElementById('closeInfo').addEventListener('click', () => infoPanel.classList.remove('active'));
+        document.getElementById('exit360Btn').addEventListener('click', () => view360.classList.remove('active'));
+
+        document.getElementById('zoomIn').addEventListener('click', () => {
+            scale = Math.min(scale + 0.3, maxScale);
+            centerAndConstrain();
+        });
+
+        document.getElementById('zoomOut').addEventListener('click', () => {
+            scale = Math.max(scale - 0.3, minScale);
+            centerAndConstrain();
+        });
+
+        document.getElementById('resetZoom').addEventListener('click', () => {
+            scale = minScale;
+            // Center map perfectly on reset
+            const wrapperW = mapWrapper.clientWidth;
+            const wrapperH = mapWrapper.clientHeight;
+            const imgW = mapImage.naturalWidth;
+            const imgH = mapImage.naturalHeight;
+            translateX = (wrapperW - imgW * scale) / 2;
+            translateY = (wrapperH - imgH * scale) / 2;
+            centerAndConstrain();
+        });
+    </script>
+</body>
+</html>
